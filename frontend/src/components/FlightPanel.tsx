@@ -48,7 +48,7 @@ function EmptyState({ meta }: { meta: CacheMeta | undefined }) {
       case "not_on_sale":
         return "Not yet on sale (more than ~330 days out).";
       case "error":
-        return `Couldn't fetch flights: ${meta.error ?? "unknown error"}. Will retry in 15 minutes, or press Refresh day.`;
+        return `Couldn't fetch flights: ${meta.error ?? "unknown error"}. Retries automatically up to 5 times; otherwise press Refresh day.`;
       case "empty":
         return meta.is_partial
           ? "No flights in the overview search. Selecting this city loads the full list."

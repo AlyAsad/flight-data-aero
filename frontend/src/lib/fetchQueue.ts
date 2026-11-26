@@ -4,6 +4,10 @@ export const jobKey = (j: FetchJob) => `${j.direction}:${j.foreign}:${j.group}:$
 
 /** How long to wait before re-offering a job another visitor was already fetching. */
 const BUSY_RETRY_MS = 4000;
+/** How long to wait before re-offering a job that failed (matches the server's error cache). */
+const ERROR_RETRY_MS = 1000;
+/** Automatic retries per failed job; after that it waits for a Refresh. */
+const MAX_ERROR_RETRIES = 5;
 
 interface Options {
   runJob: (job: FetchJob) => Promise<FetchResult>;
@@ -21,13 +25,16 @@ interface Options {
  * time, waiting the delay the server suggests between requests.
  *
  * - Jobs are de-duplicated by key; a job is not retried within the same view
- *   (errors are cached server-side for 15 minutes), unless it's a refresh.
+ *   unless it's a refresh or it failed (failures are re-offered after 1 s, up
+ *   to MAX_ERROR_RETRIES times; then only a refresh retries them).
  * - Changing the view drops jobs that haven't started; running ones finish.
  */
 export class FetchQueue {
   private pending: FetchJob[] = [];
   private running = new Set<string>();
   private attempted = new Set<string>();
+  /** Automatic retries used per job key; cleared by a refresh. */
+  private retries = new Map<string, number>();
   private view = "";
   private workers = 0;
   private concurrency: number;
@@ -68,6 +75,7 @@ export class FetchQueue {
       const k = jobKey(j);
       if (this.running.has(k) || queued.has(k)) return false;
       if (this.attempted.has(k) && !j.force) return false;
+      if (j.force) this.retries.delete(k);
       queued.add(k);
       return true;
     });
@@ -114,6 +122,17 @@ export class FetchQueue {
           // Someone else is fetching it: let it be offered again once they're done.
           this.attempted.delete(key);
           setTimeout(this.opts.onJobFinished, BUSY_RETRY_MS);
+        } else if (result.status === "error") {
+          // Failed (e.g. Google's temporary error): offer it again shortly,
+          // up to MAX_ERROR_RETRIES times.
+          const used = this.retries.get(key) ?? 0;
+          if (used < MAX_ERROR_RETRIES) {
+            this.retries.set(key, used + 1);
+            this.attempted.delete(key);
+            setTimeout(this.opts.onJobFinished, ERROR_RETRY_MS);
+          }
+        } else {
+          this.retries.delete(key);
         }
         this.emit();
         this.opts.onJobFinished();

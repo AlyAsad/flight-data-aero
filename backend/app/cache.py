@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from .config import ERROR_CACHE_MINUTES, EnvSettings
+from .config import ERROR_CACHE_SECONDS, EnvSettings
 from .db import Database, SqliteDatabase, TursoDatabase
 from .models import (
     AppSettings,
@@ -311,13 +311,13 @@ class FlightCache:
     def store_error(
         self, key: RouteKey, message: str, *, provider: str, now: datetime | None = None
     ) -> None:
-        """Record a failed fetch, cached for 15 minutes.
+        """Record a failed fetch, cached for ERROR_CACHE_SECONDS.
 
         If earlier data exists it is kept (shown as stale); only the error and
         retry time are recorded alongside it.
         """
         now = now or utcnow()
-        retry = now + timedelta(minutes=ERROR_CACHE_MINUTES)
+        retry = now + timedelta(seconds=ERROR_CACHE_SECONDS)
         where = (key.direction.value, key.uk_airport, key.foreign_airport, key.date.isoformat())
         existing = self.get(key)
         if existing is not None and existing.has_data:

@@ -22,7 +22,7 @@ FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 # Domain constants from the spec.
 WEEK_HALF_SPAN = 3  # days either side of the centre date
 MAX_DAYS_AHEAD = 330  # beyond this, flights are "not yet on sale"
-ERROR_CACHE_MINUTES = 15
+ERROR_CACHE_SECONDS = 1  # failed fetches are retried after this
 AUTO_FAILOVER_THRESHOLD = 3  # consecutive fast-flights failures
 AUTO_FAILOVER_MINUTES = 30
 MIN_DELAY_SECONDS = 0.001

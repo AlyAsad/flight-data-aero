@@ -42,7 +42,7 @@ Results fill in as they arrive: the page asks the server for each missing city-d
 | --- | --- |
 | `£410*` | Partial: from a SerpApi overview search. Select the city to load the full list. |
 | dashed cell / "stale" | Expired data, shown because a newer fetch hasn't succeeded yet |
-| ⚠ | The fetch failed. It is retried after 15 minutes, or sooner with Refresh. |
+| ⚠ | The fetch failed. It is retried automatically after 1 second, up to 5 times; after that, press Refresh. |
 | hatched cell | Date is in the past, or not yet on sale (more than ~330 days out) |
 
 **⟳ Refresh week** (top bar) re-fetches the week shown. **Cache** (in ⚙ settings, admin only on a protected site): Refresh all cache (marks everything expired, then re-fetches the view) and Clear cache.
@@ -67,7 +67,7 @@ Switching provider mode applies from the next fetch, including the rest of a wee
 
 **fast-flights notes**
 
-- Google sometimes answers with a temporary error instead of results, especially to cloud servers (Vercel got results about 60–75% of the time in testing). The adapter retries those twice, 1–2 s apart, and only then records an error (retried after 15 minutes). Routes with genuinely no flights return a normal empty result, so they're never confused with errors.
+- Google sometimes answers with a temporary error instead of results, especially to cloud servers (Vercel got results about 60–75% of the time in testing). The adapter retries those twice, 1–2 s apart, and only then records an error (retried after 1 second). Routes with genuinely no flights return a normal empty result, so they're never confused with errors.
 - Google shows a cookie-consent page to UK/EU IPs. The adapter sends consent cookies (`GOOGLE_CONSENT_COOKIE=true`) so results come back instead.
 - fast-flights 3.1.0's own parser skips Google's "best flights" section and drops flight numbers, so the adapter parses the page payload itself and uses fast-flights only to build the query.
 - For some less common routes, such as Bristol or Leeds Bradford to Karachi, Google's page holds no results even though SerpApi finds itineraries (usually a coach or rail leg to a hub airport). In `auto` mode the SerpApi double-check fills these in. In `fast_flights` mode they show "—".
@@ -130,6 +130,6 @@ The unit of caching is a **route-day**: one UK airport, one foreign airport, one
 
 1. The page asks `/api/week` for a view. The answer has the cached summary plus the jobs still needed, highest priority first: the selected city on the selected day, then its other days (nearest first), then every other city.
 2. The browser runs those jobs through `/api/fetch`, a few at a time (`FETCH_CONCURRENCY`), waiting the delay the server suggests between requests. After each one it refreshes the week, so cells fill in as they land.
-3. Changing the week, city or day drops jobs that haven't started; running ones finish. A job isn't repeated within a view (failures are cached for 15 minutes), except by Refresh.
+3. Changing the week, city or day drops jobs that haven't started; running ones finish. A job isn't repeated within a view , except by Refresh; failures are retried after 1 second, up to 5 times.
 
 Every request is short, which is what lets the same code run on Vercel. Cached, unexpired data is never re-fetched unless you refresh, so reloading within the TTL makes no provider calls. A refresh ignores data fetched in the last 2 minutes, so mashing the button can't hammer Google; days that failed are always retried.
