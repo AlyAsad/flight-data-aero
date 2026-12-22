@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatPrice, PARTIAL_TOOLTIP } from "../lib/format";
 import type { CitySort } from "../lib/urlState";
 import type { GroupWeek } from "../lib/types";
@@ -45,7 +46,48 @@ function GroupPrice({ g }: { g: GroupWeek }) {
   return <span className="text-slate-400">—</span>;
 }
 
+const GAMEPLAY_KEY = "sidebar-gameplay";
+
+function readGameplay(): boolean {
+  try {
+    return localStorage.getItem(GAMEPLAY_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+function Gameplay() {
+  return (
+    <div className="relative mx-auto mt-4 mb-2 aspect-[9/16] w-44 overflow-hidden rounded bg-black md:mx-3 md:w-auto">
+      {/* Landscape clip cropped to a portrait strip by object-cover. */}
+      <video
+        aria-label="Subway Surfers gameplay"
+        src="/gameplay.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        disablePictureInPicture
+        // Start somewhere random so it isn't the same run every visit.
+        onLoadedMetadata={(e) => {
+          e.currentTarget.currentTime = Math.random() * e.currentTarget.duration;
+        }}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
 export function CitySidebar({ groups, selected, sort, onSort, onSelect }: Props) {
+  const [gameplay, setGameplay] = useState(readGameplay);
+  const pickGameplay = (on: boolean) => {
+    setGameplay(on);
+    try {
+      localStorage.setItem(GAMEPLAY_KEY, on ? "1" : "0");
+    } catch {
+      /* storage unavailable */
+    }
+  };
   const sorted = sortGroups(groups, sort);
   const priced = groups.filter((g) => g.cheapest_price != null);
   const cheapest = priced.length
@@ -94,6 +136,20 @@ export function CitySidebar({ groups, selected, sort, onSort, onSelect }: Props)
           );
         })}
       </ul>
+      <div role="group" aria-label="Sidebar filler" className="flex justify-center gap-1 px-3 pb-2 text-xs">
+        {([true, false] as const).map((on) => (
+          <button
+            key={String(on)}
+            type="button"
+            aria-pressed={gameplay === on}
+            onClick={() => pickGameplay(on)}
+            className={`rounded px-1.5 py-0.5 ${gameplay === on ? "bg-slate-200 font-medium" : "text-slate-500 hover:bg-slate-100"}`}
+          >
+            {on ? "Gameplay" : "Blank"}
+          </button>
+        ))}
+      </div>
+      {gameplay && <Gameplay />}
     </aside>
   );
 }

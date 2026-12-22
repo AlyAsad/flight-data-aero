@@ -34,6 +34,18 @@ describe("CitySidebar", () => {
     fireEvent.click(screen.getByText("Bristol"));
     expect(onSelect).toHaveBeenCalledWith("BRS");
   });
+
+  it("shows gameplay by default and remembers Blank", () => {
+    localStorage.clear();
+    const props = { groups: [], selected: null, sort: "price" as const, onSort: () => {}, onSelect: () => {} };
+    const { unmount } = render(<CitySidebar {...props} />);
+    expect(screen.getByLabelText("Subway Surfers gameplay").getAttribute("src")).toBe("/gameplay.mp4");
+    fireEvent.click(screen.getByText("Blank"));
+    expect(screen.queryByLabelText("Subway Surfers gameplay")).toBeNull();
+    unmount();
+    render(<CitySidebar {...props} />);
+    expect(screen.queryByLabelText("Subway Surfers gameplay")).toBeNull();
+  });
 });
 
 describe("cellTooltip", () => {
